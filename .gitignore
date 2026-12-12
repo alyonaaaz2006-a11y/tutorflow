@@ -16,3 +16,8 @@ coverage/
 playwright-report/
 test-results/
 .openai/
+
+# Legacy local tools are not part of the public app.
+clear-lessons.html
+design-comparison/
+Запустить TutorFlow.command
