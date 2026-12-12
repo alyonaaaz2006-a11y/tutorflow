@@ -83,13 +83,27 @@ input[type="date"]::-webkit-datetime-edit-text,input[type="time"]::-webkit-datet
 .form-save-fieldset{border:0;padding:0;margin:0;min-width:0;width:100%}
 
 .onboarding-dialog.MuiPaper-root{width:440px;max-width:calc(100% - 32px);max-height:calc(100dvh - 32px);margin:16px}
-.onboarding-content.MuiDialogContent-root{min-height:188px;padding-top:8px;overflow-wrap:anywhere}
+.onboarding-content.MuiDialogContent-root{min-height:0;padding-top:8px;overflow-wrap:anywhere}
 .onboarding-step-title.MuiTypography-root{font-size:20px;font-weight:600;line-height:1.4;margin:8px 0 12px}
-.onboarding-stepper.MuiMobileStepper-root{background:var(--tf-surface);padding:8px 24px;gap:8px}
+.onboarding-stepper.MuiMobileStepper-root{background:var(--tf-surface);padding:8px 24px;gap:8px;flex-shrink:0}
 .onboarding-footer.MuiDialogActions-root{justify-content:center;padding-top:4px}
 .onboarding-footer .MuiButton-root{color:var(--tf-text-muted)}
 .onboarding-legend{display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--tf-planned-text)}
 .onboarding-legend i{width:12px;height:12px;border-radius:50%}.onboarding-legend .planned{background:var(--tf-planned-marker)}.onboarding-legend .unpaid{background:var(--tf-unpaid-marker)}.onboarding-legend .paid{background:var(--tf-paid-marker)}
+
+.onboarding-example{margin-top:20px;min-width:0;padding:16px;border:1px solid var(--tf-border);border-radius:16px;background:var(--tf-workspace);display:grid;gap:16px}
+.onboarding-example-caption.MuiTypography-root{font-size:12px;color:var(--tf-text-muted);line-height:1.5;margin:0}
+.onboarding-example-hint.MuiTypography-root{font-size:14px;line-height:1.5;margin:0;color:var(--tf-primary)}.onboarding-example-hint.complete.MuiTypography-root{color:var(--tf-paid-text)}
+.onboarding-example .onboarding-target{outline:2px solid var(--tf-primary);outline-offset:3px;box-shadow:0 0 0 6px var(--tf-primary-soft)}
+.onboarding-example .MuiButton-root{white-space:normal;min-width:0}.onboarding-example>.MuiButton-root{justify-self:start}
+.onboarding-example-form{display:grid;gap:20px;min-width:0}.onboarding-example-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.onboarding-example-row>*{min-width:0}
+.onboarding-example-student{display:flex;align-items:center;gap:12px;min-width:0}.onboarding-example-student>div{min-width:0}.onboarding-example-student p{font-size:12px;color:var(--tf-text-muted)}.onboarding-example-avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--tf-primary-soft);color:var(--tf-primary);font-weight:600}
+.onboarding-example-calendar{display:grid;gap:8px}.onboarding-example-lesson,.onboarding-example-lesson.MuiButtonBase-root{display:grid;gap:4px;width:100%;padding:12px;text-align:left;border:1px solid var(--tf-planned-marker);border-left-width:3px;border-radius:12px;background:var(--tf-planned-background);color:var(--tf-planned-text);font-family:inherit;font-size:14px;line-height:1.5}
+.onboarding-example-lesson.unpaid{border-color:var(--tf-unpaid-marker);background:var(--tf-unpaid-background);color:var(--tf-unpaid-text)}.onboarding-example-lesson small{color:inherit}
+.onboarding-example-payment{display:grid;gap:12px;padding:12px;border:1px solid var(--tf-border);border-radius:12px;background:var(--tf-surface);min-width:0}.onboarding-example-payment h3{margin:0;font-size:16px;font-weight:600}.onboarding-example-payment .MuiToggleButton-root{padding:10px 8px;white-space:normal;min-width:0;font-size:12px}.onboarding-example-payment-status.MuiTypography-root{font-size:12px;color:var(--tf-unpaid-text)}.onboarding-example-payment.paid .onboarding-example-payment-status.MuiTypography-root{color:var(--tf-paid-text)}
+.onboarding-example-debt{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px}.onboarding-example-debt strong{font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.onboarding-example-payment.unpaid{border-color:var(--tf-unpaid-marker)}.onboarding-example-payment.paid{border-color:var(--tf-paid-marker)}
+@media(max-width:420px){.onboarding-example-row{grid-template-columns:minmax(0,1fr)}.onboarding-example{padding:12px}.onboarding-example-lesson{font-size:12px}}
 
 /* A phone calendar fits the viewport. Dates open a full-screen, scrollable day. */
 .mobile-calendar-shell{overflow:hidden}
@@ -135,3 +149,4 @@ input[type="date"]::-webkit-datetime-edit-text,input[type="time"]::-webkit-datet
  .onboarding-stepper.MuiMobileStepper-root{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  .onboarding-stepper .MuiMobileStepper-dots{grid-column:1/-1;grid-row:1;justify-self:center}.onboarding-stepper>.MuiButton-root{grid-row:2;min-width:0;white-space:normal;padding:8px}.onboarding-stepper>.MuiButton-root:last-child{grid-column:2}
 }
+@media(max-height:480px){.onboarding-dialog .MuiDialogTitle-root{font-size:16px;padding:12px 24px}.onboarding-stepper.MuiMobileStepper-root{display:flex;padding-top:4px;padding-bottom:4px}.onboarding-footer.MuiDialogActions-root{padding-bottom:8px}.onboarding-stepper>.MuiButton-root{flex:none}}

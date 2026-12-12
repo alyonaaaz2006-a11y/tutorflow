@@ -6,6 +6,7 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import MobileStepper from '@mui/material/MobileStepper';
 import Typography from '@mui/material/Typography';
+import OnboardingExample from './OnboardingExample.jsx';
 
 const steps=[
  {title:'Добавьте ученика',text:'Укажите имя, стоимость и длительность занятия. Позже ученика можно выбрать в фильтре и отредактировать.'},
@@ -14,7 +15,7 @@ const steps=[
 ];
 
 export default function Onboarding({userId,enabled=true}){
- const key=`tutorflow-onboarding-v1:${userId}`;
+ const key=`tutorflow-onboarding-v2:${userId}`;
  const [open,setOpen]=useState(()=>{try{return localStorage.getItem(key)!=='done';}catch{return true;}});
  const [step,setStep]=useState(0);
  function finish(){
@@ -29,6 +30,7 @@ export default function Onboarding({userId,enabled=true}){
    <Typography className="eyebrow" component="p" role="status" aria-live="polite">Шаг {step+1} из {steps.length}</Typography>
    <Typography component="h2" className="onboarding-step-title">{steps[step].title}</Typography>
    <Typography id="onboarding-description">{steps[step].text}</Typography>
+   <OnboardingExample key={step} step={step}/>
    {step===2&&<div className="onboarding-legend" aria-hidden="true"><i className="planned"/><i className="unpaid"/><i className="paid"/><span>✓</span></div>}
   </DialogContent>
   <MobileStepper className="onboarding-stepper" variant="dots" steps={steps.length} activeStep={step} position="static"
