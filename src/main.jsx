@@ -26,6 +26,7 @@ import GlobalStyles from '@mui/material/GlobalStyles';
 import theme, {designCssVariables} from './theme.js';
 import AuthGate from './auth.jsx';
 import TrackerGate from './TrackerGate.jsx';
+import Onboarding from './Onboarding.jsx';
 import LessonDateField from './LessonDateField.jsx';
 import './style.css';
 import {iso,dateOf,addDays,monday,minutes,ended,lessonStatus,prepaid,lessonLabel,summarize,saveStudent,saveLesson,removeLessons,normalizeTracker} from './domain.js';
@@ -160,6 +161,7 @@ function App({user,onLogout,authError,cloud=false,initial,onPersist}){
   }catch(error){setError(error.message);}
  }
  return <main>
+  <Onboarding userId={user.id} enabled={!data.loadError}/>
   <header className="app-header"><div className="app-heading"><p className="eyebrow">Личный кабинет репетитора</p><h1>Мои занятия</h1><p className="muted">Расписание и оплата</p></div><div className="account"><div className="account-details"><span>{cloud?'Аккаунт':'Демо-аккаунт'}</span><strong>{user.email}</strong></div><Button className="account-logout" disabled={saving} onClick={onLogout}>Выйти</Button></div></header>
   <section className="summary" aria-label="Финансы за период">
    <div className="summary-top">

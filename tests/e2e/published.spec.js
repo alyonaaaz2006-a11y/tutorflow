@@ -18,6 +18,9 @@ test('published HTTPS: create lesson, pay, reload, and confirm second-account is
   await page.getByRole('textbox',{name:'Email',exact:true}).fill(email);
   await page.locator('input[name=password]').fill(password);
   await page.getByRole('button',{name:'Войти',exact:true}).click();
+  const skip=page.getByRole('button',{name:'Пропустить знакомство',exact:true});
+  await expect(skip.or(page.getByRole('heading',{name:'Мои занятия',exact:true}))).toBeVisible();
+  if(await skip.isVisible())await skip.click();
   await expect(page.getByRole('heading',{name:'Мои занятия',exact:true})).toBeVisible();
  }
  try{
