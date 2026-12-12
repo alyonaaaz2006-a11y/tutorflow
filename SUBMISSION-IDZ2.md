@@ -7,6 +7,7 @@
 - Приложение: https://alyonaaaz2006-a11y.github.io/tutorflow/
 - Публичные исходники и история: https://github.com/alyonaaaz2006-a11y/tutorflow
 - Проверки последней версии main: https://github.com/alyonaaaz2006-a11y/tutorflow/actions/workflows/publish.yml
+- Функциональная версия с онбордингом и мобильным календарём: https://github.com/alyonaaaz2006-a11y/tutorflow/actions/runs/48989018722 (2f6c53b), все этапы прошли.
 - Первый успешный полный прогон: https://github.com/alyonaaaz2006-a11y/tutorflow/actions/runs/48983735598 (c0fb634). Перед сдачей взять прямую ссылку на последний зелёный запуск текущего main из списка проверок выше.
 - Структура данных: [ARCHITECTURE.md](ARCHITECTURE.md). Аудит: [SECURITY.md](SECURITY.md).
 
