@@ -90,3 +90,48 @@ input[type="date"]::-webkit-datetime-edit-text,input[type="time"]::-webkit-datet
 .onboarding-footer .MuiButton-root{color:var(--tf-text-muted)}
 .onboarding-legend{display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--tf-planned-text)}
 .onboarding-legend i{width:12px;height:12px;border-radius:50%}.onboarding-legend .planned{background:var(--tf-planned-marker)}.onboarding-legend .unpaid{background:var(--tf-unpaid-marker)}.onboarding-legend .paid{background:var(--tf-paid-marker)}
+
+/* A phone calendar fits the viewport. Dates open a full-screen, scrollable day. */
+.mobile-calendar-shell{overflow:hidden}
+.mobile-calendar{display:flex;flex-direction:column;width:100%;height:min(440px,calc(100dvh - 32px));min-width:0}
+.mobile-calendar-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:28px;flex:none;align-items:center;text-align:center;font-size:12px;color:var(--tf-text-muted);border-bottom:1px solid var(--tf-grid)}
+.mobile-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));flex:1;min-height:0}
+.mobile-week .mobile-calendar-grid{grid-template-columns:minmax(0,1fr)}
+.mobile-calendar-day.MuiButtonBase-root{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:4px 2px;border-right:1px solid var(--tf-grid);border-bottom:1px solid var(--tf-grid);font-family:inherit;color:var(--tf-text);overflow:hidden}
+.mobile-month .mobile-calendar-day:nth-child(7n){border-right:0}
+.mobile-calendar-day.outside-month.MuiButtonBase-root{background:var(--tf-workspace);color:var(--tf-text-muted)}
+.mobile-calendar-day.Mui-focusVisible{outline:2px solid var(--tf-primary);outline-offset:-2px}
+.mobile-calendar-day.MuiButtonBase-root:hover{background:var(--tf-primary-soft)}
+.mobile-day-number{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;border-radius:50%;font-size:14px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.today .mobile-day-number{background:var(--tf-primary);color:var(--tf-on-primary)}
+.mobile-event-dots{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;max-width:100%;min-height:18px}
+.event-dot{width:6px;height:6px;flex:none;border-radius:50%;background:var(--tf-planned-marker)}
+.event-dot.unpaid{background:var(--tf-unpaid-marker)}.event-dot.paid{background:var(--tf-paid-marker)}
+.mobile-dot-overflow{font-size:12px;line-height:12px;color:var(--tf-text-muted)}.mobile-prepaid{color:var(--tf-planned-text);font-size:12px;font-weight:600;line-height:12px}
+.mobile-week .mobile-calendar-day.MuiButtonBase-root{flex-direction:row;justify-content:space-between;padding:4px 16px;gap:8px;border-right:0}
+.mobile-week-label{display:flex;align-items:center;gap:8px;min-width:0}.mobile-weekday{width:22px;font-size:12px;color:var(--tf-text-muted)}.mobile-week-month{font-size:14px}
+.mobile-day-dialog .MuiDialog-paperFullScreen{border-radius:0;background:var(--tf-background);height:100dvh;max-height:100dvh}
+.mobile-day-heading.MuiDialogTitle-root{padding: max(16px,env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--tf-border);background:var(--tf-surface);flex:none}
+.mobile-day-top{display:flex;align-items:center;gap:12px;min-width:0}.mobile-day-top>div{min-width:0}.mobile-day-top .MuiIconButton-root{flex:none}.mobile-day-top h2{font-size:20px;line-height:1.4;font-weight:600;overflow-wrap:anywhere}.mobile-day-weekday{text-transform:capitalize;font-size:12px}
+.mobile-day-navigation{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:8px}
+.mobile-day-content.MuiDialogContent-root{padding:16px;min-height:0}.mobile-day-list{display:grid;gap:12px;margin-top:8px}
+.mobile-day-lesson.MuiButtonBase-root{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;width:100%;min-height:80px;text-align:left;padding:16px;border:1px solid var(--tf-planned-marker);border-left-width:3px;border-radius:12px;background:var(--tf-planned-background);color:var(--tf-planned-text);font-family:inherit}
+.mobile-day-lesson.unpaid.MuiButtonBase-root{background:var(--tf-unpaid-background);color:var(--tf-unpaid-text);border-color:var(--tf-unpaid-marker)}.mobile-day-lesson.paid.MuiButtonBase-root{background:var(--tf-paid-background);color:var(--tf-paid-text);border-color:var(--tf-paid-marker)}
+.mobile-day-lesson.Mui-focusVisible{outline:2px solid var(--tf-primary);outline-offset:2px}
+.mobile-day-lesson strong{font-size:16px;line-height:1.4;min-width:0;overflow-wrap:anywhere}.mobile-day-price{font-size:14px;font-variant-numeric:tabular-nums;max-width:130px;overflow-wrap:anywhere}
+.mobile-day-time{font-size:14px;font-variant-numeric:tabular-nums}.mobile-day-status{grid-column:1/-1;font-size:12px;line-height:1.5}
+.mobile-day-empty{padding:24px 0;display:grid;gap:8px}.mobile-day-empty h3{font-size:18px;font-weight:600;margin:0}
+.mobile-day-actions.MuiDialogActions-root{padding:12px 16px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--tf-border);background:var(--tf-surface);flex:none}
+
+@media(max-width:720px){
+ main{min-width:0}.app-header{gap:12px;margin-bottom:16px}.app-header .account{gap:8px}.account-details{min-width:0;flex:1}.account-details strong{font-size:12px}.account-logout.MuiButton-root{flex:none}
+ .summary{margin-bottom:16px}.summary-top{gap:8px;margin-bottom:12px}.summary-top>strong{font-size:12px;overflow-wrap:anywhere;width:100%}.summary-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .debt.MuiCardContent-root,.debt.MuiCardContent-root:last-child{padding:16px;gap:8px}.debt strong{font-size:clamp(20px,5vw,26px);overflow-wrap:anywhere}.debt span{font-size:12px}.debt small{font-size:12px}
+ .toolbar{margin-bottom:16px}.toolbar .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;align-items:stretch}.filter-control.MuiFormControl-root{width:100%;max-width:none;grid-column:1/-1}
+ .toolbar .MuiButton-root{min-width:0;white-space:normal;font-size:12px;padding:8px;line-height:1.4}
+ .empty{padding:16px;margin-bottom:16px}.empty .actions{width:100%}.empty .actions .MuiButton-root{white-space:normal}
+ .calendar-context{width:100%}.calendar-toolbar .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.calendar-toolbar .legend span{min-width:0;gap:6px}.calendar-toolbar .legend i{flex:none}
+ .MuiInputBase-root .MuiInputBase-input{font-size:16px}.app-dialog .MuiDialogActions-root .MuiButton-root,.app-dialog .form-content>.MuiButton-root{white-space:normal}
+ .onboarding-stepper.MuiMobileStepper-root{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .onboarding-stepper .MuiMobileStepper-dots{grid-column:1/-1;grid-row:1;justify-self:center}.onboarding-stepper>.MuiButton-root{grid-row:2;min-width:0;white-space:normal;padding:8px}.onboarding-stepper>.MuiButton-root:last-child{grid-column:2}
+}

@@ -29,7 +29,7 @@ export const test=base.extend({mockApi:[async({page},use)=>{
   }
   return respond({message:'Unexpected API request'},404);
  });
- await use();
+ await use({stores});
 },{auto:true}]});
 export async function login(page,email=users[0].email,pass=password,{skipOnboarding=true}={}){
  await page.getByRole('textbox',{name:'Email',exact:true}).fill(email);
