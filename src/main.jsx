@@ -27,30 +27,20 @@ import theme, {designCssVariables} from './theme.js';
 import AuthGate from './auth.jsx';
 import LessonDateField from './LessonDateField.jsx';
 import './style.css';
+import {iso,dateOf,addDays,monday,minutes,ended,lessonStatus,prepaid,lessonLabel,summarize,saveStudent,saveLesson,removeLessons,normalizeTracker} from './domain.js';
 
 const KEY = 'tutor-tracker-v1';
 const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-const statuses = {planned:'Запланировано', unpaid:'Не оплачено', paid:'Оплачено'};
-const ended = (l, now) => new Date(`${l.date}T${l.time}:00`).getTime()+Number(l.duration)*60000 <= now;
-const lessonStatus = (l, now) => ended(l, now) ? (l.paid?'paid':'unpaid') : 'planned';
-const prepaid = (l, now) => !ended(l,now)&&l.paid;
-const lessonLabel = (l, now) => prepaid(l,now)?'Запланировано · оплачено заранее':statuses[lessonStatus(l,now)];
 function PrepaidMark(){return <span className="prepaid-mark" title="Оплачено заранее" aria-hidden="true">✓</span>;}
-const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const dateOf = s => new Date(`${s}T12:00:00`);
 const displayDate = value => {const [year,month,day]=(value instanceof Date?iso(value):value).split('-');return `${day}.${month}.${year}`;};
 const calendarDate = (date,withYear=false) => new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',...(withYear?{year:'numeric'}:{})}).formatToParts(date).filter(part=>part.type!=='literal').map(part=>part.value).join(' ');
 const calendarMonth = date => {const month=new Intl.DateTimeFormat('ru-RU',{month:'long'}).format(date);return `${month[0].toUpperCase()}${month.slice(1)} ${date.getFullYear()}`;};
-const addDays = (d,n) => {const x=new Date(d); x.setDate(x.getDate()+n);return x;};
-const monday = d => addDays(d,-((d.getDay()+6)%7));
-const minutes = s => Number(s.slice(0,2))*60+Number(s.slice(3));
 const clock = n => `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
 const money = n => new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(n);
 function initialData(){
  try {
   const raw=localStorage.getItem(KEY);if(!raw)return {students:[],lessons:[]};
-  const d=JSON.parse(raw);if(!Array.isArray(d.students)||!Array.isArray(d.lessons))throw Error();
-  const cleaned={...d,students:d.students.map(s=>({...s,duration:s.duration||60})),lessons:d.lessons.filter(l=>l.status!=='cancelled').map(({status,...l})=>l)};
+  const cleaned=normalizeTracker(JSON.parse(raw));
   if(JSON.stringify(cleaned)!==raw){try{localStorage.setItem(KEY,JSON.stringify(cleaned));}catch{cleaned.migrationError=true;}}
   return cleaned;
  }catch{return {students:[],lessons:[],loadError:true};}
@@ -108,14 +98,12 @@ function App({user,onLogout,authError}){
  const [savedAt,setSavedAt]=useState(0);
  const [period,setPeriod]=useState('week');
  const [modal,setModal]=useState(null);const [error,setError]=useState('');const [saveError,setSaveError]=useState('');
- function persist(next){if(data.loadError){setSaveError('Сохранение заблокировано: сначала восстановите чтение данных, чтобы не перезаписать прежние записи.');return false;}try{localStorage.setItem(KEY,JSON.stringify(next));setData(next);setSaveError('');return true;}catch{setSaveError('Не удалось сохранить данные в браузере. Проверьте доступ к хранилищу и свободное место. Изменение не сохранено.');return false;}}
+ function persist(next){if(data.loadError){setSaveError('Сохранение заблокировано: сначала восстановите чтение данных, чтобы не перезаписать прежние записи.');return false;}try{const clean=normalizeTracker(next);localStorage.setItem(KEY,JSON.stringify(clean));setData(clean);setSaveError('');return true;}catch{setSaveError('Не удалось сохранить данные в браузере. Проверьте доступ к хранилищу и свободное место. Изменение не сохранено.');return false;}}
  const selected=data.lessons.filter(l=>!filter||l.studentId===filter);
  const month=new Date(cursor.getFullYear(),cursor.getMonth(),1,12);
  const periodStart=period==='week'?week:month;
  const periodEnd=period==='week'?addDays(week,6):new Date(cursor.getFullYear(),cursor.getMonth()+1,0,12);
- const periodLessons=selected.filter(l=>l.date>=iso(periodStart)&&l.date<=iso(periodEnd)&&ended(l,now));
- const debt=periodLessons.filter(l=>!l.paid).reduce((s,l)=>s+Math.round(l.price*100),0)/100;
- const income=periodLessons.filter(l=>l.paid).reduce((s,l)=>s+Math.round(l.price*100),0)/100;
+ const {debt,income}=summarize(selected,{from:iso(periodStart),to:iso(periodEnd),now});
  const periodLabel=`${calendarDate(periodStart,true)} - ${calendarDate(periodEnd,true)}`;
  const dates=Array.from({length:7},(_,i)=>addDays(week,i));
  const weekLessons=selected.filter(l=>l.date>=iso(week)&&l.date<=iso(dates[6]));
@@ -141,8 +129,7 @@ function App({user,onLogout,authError}){
   if(confirmation==='delete'){
    const target=data.lessons.find(l=>l.id===modal?.id);
    if(!target){setConfirmation(null);return;}
-   const following=scope==='following'&&Boolean(target.seriesId);
-   const lessons=data.lessons.filter(l=>following?!(l.seriesId===target.seriesId&&l.studentId===target.studentId&&(l.date>target.date||(l.date===target.date&&l.time>=target.time))):l.id!==target.id);
+   const lessons=removeLessons(data.lessons,target.id,scope);
    if(!persist({...data,lessons})){setConfirmation(null);return;}
   }
   setConfirmation(null);setModal(null);setSavedAt(0);
@@ -150,28 +137,14 @@ function App({user,onLogout,authError}){
 
  const update=patch=>{setError('');setModal(m=>({...m,...patch}));};
  function submit(e){e.preventDefault();setError('');
-  if(modal.type==='student'){
-   if(!modal.name.trim()||modal.rate===''||!Number.isFinite(Number(modal.rate))||Number(modal.rate)<0||!Number.isInteger(Number(modal.duration))||Number(modal.duration)<=0||Number(modal.duration)>1440){setError('Укажите имя, неотрицательную стоимость и длительность от 1 до 1440 минут.');return;}
-   const student={id:modal.id||crypto.randomUUID(),name:modal.name.trim(),rate:Number(modal.rate),duration:Number(modal.duration)};
-   const students=modal.id?data.students.map(s=>s.id===modal.id?student:s):[...data.students,student];
-   if(persist({...data,students})){setFilter(student.id);setModal(null);}return;
-  }
-  const {studentId,date,time}=modal;const until='2027-05-31';const duration=Number(modal.duration),price=Number(modal.price);
-  if(!data.students.some(s=>s.id===studentId)||!date||!time||modal.duration===''||!Number.isFinite(duration)||duration<=0||!Number.isInteger(duration)||modal.price===''||!Number.isFinite(price)||price<0){setError('Заполните все поля. Длительность — положительное целое число минут, стоимость — неотрицательное число.');return;}
-  if((!modal.repeat||modal.id)&&minutes(time)+duration>1440){setError('Занятие должно завершаться в пределах выбранного дня.');return;}
-  let lessonDates=[date];
-  const dayTime = d => modal.repeat&&!modal.id ? modal.dayTimes[(dateOf(d).getDay()+6)%7] : time;
-  if(modal.repeat&&!modal.id){
-   if(date>until){setError(`Повторения создаются до 31.05.2027 включительно. Дата начала позже этой даты — выберите более раннее начало.`);return;}
-   if(!modal.weekdays.length){setError('Выберите хотя бы один день недели.');return;}
-   lessonDates=[];for(let d=dateOf(date);iso(d)<=until;d=addDays(d,1)){if(modal.weekdays.includes((d.getDay()+6)%7))lessonDates.push(iso(d));}
-   if(!lessonDates.length){setError('В выбранном диапазоне нет занятий в указанные дни.');return;}
-  }
-  if(lessonDates.some(d=>!dayTime(d)||minutes(dayTime(d))+duration>1440)){setError('Укажите время для каждого выбранного дня. Занятие должно завершаться в тот же день.');return;}
-  const base={studentId,time,duration,price,paid:Boolean(modal.paid)};
-  const seriesId=!modal.id&&modal.repeat?crypto.randomUUID():null;
-  const lessons=modal.id?data.lessons.map(l=>l.id===modal.id?{...base,id:l.id,date,...(l.seriesId&&l.studentId===studentId?{seriesId:l.seriesId}:{})}:l):[...data.lessons,...lessonDates.map(date=>({...base,date,time:dayTime(date),id:crypto.randomUUID(),...(seriesId?{seriesId}:{})}))];
-  if(persist({...data,lessons})){setCursor(period==='month'?dateOf(date):monday(dateOf(date)));setModal(null);}
+  try{
+   if(modal.type==='student'){
+    const {student,students}=saveStudent(modal,data.students);
+    if(persist({...data,students})){setFilter(student.id);setModal(null);}return;
+   }
+   const lessons=saveLesson(modal,data.students,data.lessons);
+   if(persist({...data,lessons})){setCursor(period==='month'?dateOf(modal.date):monday(dateOf(modal.date)));setModal(null);}
+  }catch(error){setError(error.message);}
  }
  return <main>
   <header className="app-header"><div className="app-heading"><p className="eyebrow">Личный кабинет репетитора</p><h1>Мои занятия</h1><p className="muted">Расписание и оплата</p></div><div className="account"><div className="account-details"><span>Демо-аккаунт</span><strong>{user.email}</strong></div><Button className="account-logout" onClick={onLogout}>Выйти</Button></div></header>
