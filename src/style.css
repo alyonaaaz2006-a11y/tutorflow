@@ -79,3 +79,5 @@ input[type="date"]::-webkit-datetime-edit-text,input[type="time"]::-webkit-datet
 .date-picker-day.selected.MuiButtonBase-root,.date-picker-day.selected.MuiButtonBase-root:hover{background:var(--tf-primary);color:var(--tf-on-primary);font-weight:600;opacity:1}
 .date-picker-day.Mui-focusVisible{outline:2px solid var(--tf-primary);outline-offset:-2px}
 .date-picker-footer{display:flex;justify-content:space-between;gap:4px;margin-top:8px;flex-wrap:wrap}.date-picker-footer .MuiButton-root{font-size:12px;padding:8px}.date-picker-close.MuiButton-root{color:var(--tf-text-muted)}
+
+.form-save-fieldset{border:0;padding:0;margin:0;min-width:0;width:100%}

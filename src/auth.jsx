@@ -1,74 +1,56 @@
-import React, {useEffect, useState} from 'react';
+import React,{useEffect,useState} from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import {cloudConfigured,supabase} from './backend.js';
+import LocalDemoAuth from './LocalDemoAuth.jsx';
 
-// Public demonstration credentials; this client-side gate is not a security boundary.
-const DEMO_ACCOUNT = {id:'demo-tutor',name:'Демо-репетитор',email:'demo@tutorflow.local',password:'TutorFlow2026'};
-const DEMO_USER = {id:DEMO_ACCOUNT.id,name:DEMO_ACCOUNT.name,email:DEMO_ACCOUNT.email};
-const SESSION_KEY = 'tutorflow-demo-session-v1';
-
-function readSession(){
- try {
-  const raw=localStorage.getItem(SESSION_KEY);
-  if(!raw)return {user:null,error:''};
-  const session=JSON.parse(raw);
-  if(session?.version===1&&session?.userId===DEMO_ACCOUNT.id)return {user:DEMO_USER,error:''};
-  return {user:null,error:'Сохранённый вход недействителен. Войдите заново.'};
- }catch{return {user:null,error:'Не удалось прочитать сохранённый вход. Попробуйте войти заново.'};}
+function CloudLogin({onLogin,initialError=''}){
+ const [email,setEmail]=useState(''),[password,setPassword]=useState('');
+ const [error,setError]=useState(initialError),[busy,setBusy]=useState(false);
+ async function submit(event){
+  event.preventDefault();if(busy)return;setBusy(true);setError('');
+  try{
+   const {error}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password});
+   if(error){setError('Не удалось войти. Проверьте email и пароль или повторите попытку позже.');return;}
+   setPassword('');onLogin();
+  }catch{setError('Нет соединения с сервером. Попробуйте ещё раз.');}
+  finally{setBusy(false);}
+ }
+ return <main className="auth-page"><Card variant="outlined" className="auth-card"><CardContent className="auth-content">
+  <Typography component="p" className="eyebrow">TutorFlow</Typography><Typography component="h1" className="auth-title">Вход в TutorFlow</Typography>
+  <Typography component="p" className="muted">Управляйте учениками, занятиями и оплатами.</Typography>
+  <form className="auth-form" onSubmit={submit}>
+   <TextField label="Email" type="email" name="email" autoComplete="username" autoFocus required value={email} onChange={event=>{setEmail(event.target.value);setError('');}}/>
+   <TextField label="Пароль" type="password" name="password" autoComplete="current-password" required value={password} onChange={event=>{setPassword(event.target.value);setError('');}}/>
+   {error&&<Alert severity="error">{error}</Alert>}
+   <Button variant="contained" type="submit" disabled={busy} fullWidth>{busy?'Вход…':'Войти'}</Button>
+  </form>
+  <Typography component="p" className="auth-note">Учебная публичная версия: используйте только вымышленные данные. Тестовые аккаунты указаны автором в форме сдачи. Записи каждого аккаунта хранятся отдельно на сервере.</Typography>
+ </CardContent></Card></main>;
 }
-
-function DemoLogin({onLogin,initialError}){
- const [email,setEmail]=useState('');
- const [password,setPassword]=useState('');
- const [error,setError]=useState(initialError);
- useEffect(()=>{setError(initialError);},[initialError]);
- function submit(event){event.preventDefault();setError(onLogin(email,password));}
- return <main className="auth-page">
-  <Card variant="outlined" className="auth-card">
-   <CardContent className="auth-content">
-    <Typography component="p" className="eyebrow">TutorFlow · демо</Typography>
-    <Typography component="h1" className="auth-title">Вход в TutorFlow</Typography>
-    <Typography component="p" className="muted">Управляйте учениками, занятиями и оплатами.</Typography>
-    <form className="auth-form" onSubmit={submit}>
-     <TextField label="Email" type="email" name="email" autoComplete="username" autoFocus required value={email} onChange={event=>{setEmail(event.target.value);setError('');}} slotProps={{inputLabel:{shrink:true}}}/>
-     <TextField label="Пароль" type="password" name="password" autoComplete="current-password" required value={password} onChange={event=>{setPassword(event.target.value);setError('');}} slotProps={{inputLabel:{shrink:true}}}/>
-     {error&&<Alert severity="error">{error}</Alert>}
-     <Button variant="contained" type="submit" fullWidth>Войти</Button>
-    </form>
-    <div className="demo-credentials">
-     <Typography component="strong">Данные для демо</Typography>
-     <Typography component="p">Email: <strong>{DEMO_ACCOUNT.email}</strong></Typography>
-     <Typography component="p">Пароль: <strong>{DEMO_ACCOUNT.password}</strong></Typography>
-    </div>
-    <Typography component="p" className="auth-note">Это демонстрационный вход без защиты данных. Записи хранятся в этом браузере; выход их не удаляет.</Typography>
-   </CardContent>
-  </Card>
- </main>;
-}
-
 export default function AuthGate({children}){
- const [session,setSession]=useState(readSession);
- const [logoutError,setLogoutError]=useState('');
+ if(!cloudConfigured){
+  if(import.meta.env.DEV)return <LocalDemoAuth>{props=>children({...props,cloud:false})}</LocalDemoAuth>;
+  return <main className="auth-page"><Alert severity="error">Сервер авторизации не настроен. Обратитесь к автору приложения.</Alert></main>;
+ }
+ return <CloudAuth>{children}</CloudAuth>;
+}
+function CloudAuth({children}){
+ const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
  useEffect(()=>{
-  const sync=event=>{if(event.key===SESSION_KEY||event.key===null){setSession(readSession());setLogoutError('');}};
-  window.addEventListener('storage',sync);
-  return()=>window.removeEventListener('storage',sync);
+  let active=true;
+  supabase.auth.getSession().then(({data,error})=>{if(active){setSession(data.session);setLoading(false);if(error)setError('Не удалось восстановить вход. Войдите заново.');}}).catch(()=>{if(active){setLoading(false);setError('Не удалось восстановить вход. Войдите заново.');}});
+  const {data}=supabase.auth.onAuthStateChange((_event,next)=>{if(active){setSession(next);setLoading(false);}});
+  return()=>{active=false;data.subscription.unsubscribe();};
  },[]);
- function login(email,password){
-  if(email.trim().toLowerCase()!==DEMO_ACCOUNT.email||password!==DEMO_ACCOUNT.password)return 'Неверный email или пароль.';
-  try {
-   localStorage.setItem(SESSION_KEY,JSON.stringify({version:1,userId:DEMO_ACCOUNT.id}));
-   setSession({user:DEMO_USER,error:''});setLogoutError('');return '';
-  }catch{return 'Не удалось сохранить вход в браузере. Проверьте доступ к хранилищу и попробуйте снова.';}
+ async function logout(){
+  setError('');try{const {error}=await supabase.auth.signOut({scope:'local'});if(error)setError('Не удалось выйти. Проверьте соединение и попробуйте снова.');}catch{setError('Не удалось выйти. Попробуйте снова.');}
  }
- function logout(){
-  try {localStorage.removeItem(SESSION_KEY);setSession({user:null,error:''});setLogoutError('');}
-  catch{setLogoutError('Не удалось выйти: браузер не разрешил удалить сохранённый вход. Попробуйте снова.');}
- }
- if(!session.user)return <DemoLogin onLogin={login} initialError={session.error}/>;
- return children({user:session.user,onLogout:logout,authError:logoutError});
+ if(loading)return <main className="auth-page"><Typography role="status">Проверяем вход…</Typography></main>;
+ if(!session)return <CloudLogin initialError={error} onLogin={()=>setError('')}/>;
+ return children({user:{id:session.user.id,email:session.user.email},onLogout:logout,authError:error,cloud:true});
 }

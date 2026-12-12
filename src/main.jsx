@@ -25,6 +25,7 @@ import {ThemeProvider} from '@mui/material/styles';
 import GlobalStyles from '@mui/material/GlobalStyles';
 import theme, {designCssVariables} from './theme.js';
 import AuthGate from './auth.jsx';
+import TrackerGate from './TrackerGate.jsx';
 import LessonDateField from './LessonDateField.jsx';
 import './style.css';
 import {iso,dateOf,addDays,monday,minutes,ended,lessonStatus,prepaid,lessonLabel,summarize,saveStudent,saveLesson,removeLessons,normalizeTracker} from './domain.js';
@@ -89,16 +90,28 @@ function MonthCalendar({month,items,now,describe,nameOf,onLesson,onDay}){
   </div>
  </section>;
 }
-function App({user,onLogout,authError}){
+function App({user,onLogout,authError,cloud=false,initial,onPersist}){
  const [now,setNow]=useState(Date.now);
  useEffect(()=>{const tick=()=>setNow(Date.now());const timer=setInterval(tick,1000);window.addEventListener('focus',tick);return()=>{clearInterval(timer);window.removeEventListener('focus',tick);};},[]);
- const [data,setData]=useState(initialData);const [cursor,setCursor]=useState(()=>monday(new Date()));const week=monday(cursor);const [filter,setFilter]=useState('');
+ const [data,setData]=useState(()=>initial??initialData());const [cursor,setCursor]=useState(()=>monday(new Date()));const week=monday(cursor);const [filter,setFilter]=useState('');
  const originalForm=useRef('');
  const [confirmation,setConfirmation]=useState(null);
  const [savedAt,setSavedAt]=useState(0);
  const [period,setPeriod]=useState('week');
  const [modal,setModal]=useState(null);const [error,setError]=useState('');const [saveError,setSaveError]=useState('');
- function persist(next){if(data.loadError){setSaveError('Сохранение заблокировано: сначала восстановите чтение данных, чтобы не перезаписать прежние записи.');return false;}try{const clean=normalizeTracker(next);localStorage.setItem(KEY,JSON.stringify(clean));setData(clean);setSaveError('');return true;}catch{setSaveError('Не удалось сохранить данные в браузере. Проверьте доступ к хранилищу и свободное место. Изменение не сохранено.');return false;}}
+ const [saving,setSaving]=useState(false);
+ const saveInProgress=useRef(false);
+ async function persist(next){
+  if(saveInProgress.current)return false;
+  if(data.loadError){setSaveError('Сохранение заблокировано: сначала восстановите чтение данных, чтобы не перезаписать прежние записи.');return false;}
+  saveInProgress.current=true;setSaving(true);
+  try{
+   let clean=normalizeTracker(next);
+   if(cloud)clean=await onPersist(clean);else localStorage.setItem(KEY,JSON.stringify(clean));
+   setData(clean);setSaveError('');return true;
+  }catch(error){setSaveError(cloud?error.message:'Не удалось сохранить данные в браузере. Проверьте доступ к хранилищу и свободное место. Изменение не сохранено.');return false;}
+  finally{saveInProgress.current=false;setSaving(false);}
+ }
  const selected=data.lessons.filter(l=>!filter||l.studentId===filter);
  const month=new Date(cursor.getFullYear(),cursor.getMonth(),1,12);
  const periodStart=period==='week'?week:month;
@@ -115,39 +128,39 @@ function App({user,onLogout,authError}){
  const dirty=Boolean(modal&&['student','lesson'].includes(modal.type)&&formKey(modal)!==originalForm.current);
  useEffect(()=>{if(!dirty)return;const warn=e=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
  function beginModal(m){setError('');setSaveError('');setSavedAt(0);originalForm.current=formKey(m);setModal(m);}
- function closeModal(){if(dirty){setConfirmation('discard');return;}setModal(null);setSavedAt(0);}
+ function closeModal(){if(saveInProgress.current)return;if(dirty){setConfirmation('discard');return;}setModal(null);setSavedAt(0);}
  function openStudent(student){beginModal(student?{...student,type:'student'}:{type:'student',name:'',rate:'',duration:60});}
  function navigate(offset){setCursor(period==='week'?addDays(week,offset*7):new Date(cursor.getFullYear(),cursor.getMonth()+offset,1,12));}
  function nameOf(l){return data.students.find(s=>s.id===l.studentId)?.name||'';}
  function describe(l){return `${nameOf(l)}, ${displayDate(l.date)}, ${l.time}–${clock(minutes(l.time)+l.duration)}, ${lessonLabel(l,now)}, ${money(l.price)}`;}
  function openLesson(){if(!data.students.length){openStudent();return;}const student=data.students.find(s=>s.id===filter)||data.students[0];const today=new Date();beginModal({type:'lesson',studentId:student.id,date:period==='month'?(calendarMonth(month)===calendarMonth(today)?iso(today):iso(month)):(iso(week)===iso(monday(today))?iso(today):iso(week)),time:'16:00',duration:student.duration||60,price:student.rate,repeat:false,weekdays:[],dayTimes:{},paid:false});}
  function view(l){beginModal({...l,type:'preview'});}
- function togglePayment(paid){setSavedAt(0);const lesson=data.lessons.find(l=>l.id===modal.id);if(!lesson)return;if(persist({...data,lessons:data.lessons.map(l=>l.id===lesson.id?{...l,paid}:l)})){setModal(m=>({...m,paid}));setSavedAt(Date.now());}}
+ async function togglePayment(paid){setSavedAt(0);const lesson=data.lessons.find(l=>l.id===modal.id);if(!lesson)return;if(await persist({...data,lessons:data.lessons.map(l=>l.id===lesson.id?{...l,paid}:l)})){setModal(m=>({...m,paid}));setSavedAt(Date.now());}}
  function edit(l){beginModal({...l,type:'lesson',repeat:false});}
  function cancelLesson(){setConfirmation('delete');}
- function confirmAction(scope='single'){
+ async function confirmAction(scope='single'){
   if(confirmation==='delete'){
    const target=data.lessons.find(l=>l.id===modal?.id);
    if(!target){setConfirmation(null);return;}
    const lessons=removeLessons(data.lessons,target.id,scope);
-   if(!persist({...data,lessons})){setConfirmation(null);return;}
+   if(!await persist({...data,lessons})){setConfirmation(null);return;}
   }
   setConfirmation(null);setModal(null);setSavedAt(0);
  }
 
  const update=patch=>{setError('');setModal(m=>({...m,...patch}));};
- function submit(e){e.preventDefault();setError('');
+ async function submit(e){e.preventDefault();setError('');
   try{
    if(modal.type==='student'){
     const {student,students}=saveStudent(modal,data.students);
-    if(persist({...data,students})){setFilter(student.id);setModal(null);}return;
+    if(await persist({...data,students})){setFilter(student.id);setModal(null);}return;
    }
    const lessons=saveLesson(modal,data.students,data.lessons);
-   if(persist({...data,lessons})){setCursor(period==='month'?dateOf(modal.date):monday(dateOf(modal.date)));setModal(null);}
+   if(await persist({...data,lessons})){setCursor(period==='month'?dateOf(modal.date):monday(dateOf(modal.date)));setModal(null);}
   }catch(error){setError(error.message);}
  }
  return <main>
-  <header className="app-header"><div className="app-heading"><p className="eyebrow">Личный кабинет репетитора</p><h1>Мои занятия</h1><p className="muted">Расписание и оплата</p></div><div className="account"><div className="account-details"><span>Демо-аккаунт</span><strong>{user.email}</strong></div><Button className="account-logout" onClick={onLogout}>Выйти</Button></div></header>
+  <header className="app-header"><div className="app-heading"><p className="eyebrow">Личный кабинет репетитора</p><h1>Мои занятия</h1><p className="muted">Расписание и оплата</p></div><div className="account"><div className="account-details"><span>{cloud?'Аккаунт':'Демо-аккаунт'}</span><strong>{user.email}</strong></div><Button className="account-logout" disabled={saving} onClick={onLogout}>Выйти</Button></div></header>
   <section className="summary" aria-label="Финансы за период">
    <div className="summary-top">
     <ToggleButtonGroup size="small" exclusive value={period} aria-label="Период календаря и финансов" onChange={(_,value)=>{if(value!==null)setPeriod(value);}}>
@@ -181,7 +194,7 @@ function App({user,onLogout,authError}){
    <div className="navigation"><IconButton aria-label={period==='week'?'Предыдущая неделя':'Предыдущий месяц'} onClick={()=>navigate(-1)}>←</IconButton><Button onClick={()=>setCursor(period==='week'?monday(new Date()):new Date())}>Сегодня</Button><IconButton aria-label={period==='week'?'Следующая неделя':'Следующий месяц'} onClick={()=>navigate(1)}>→</IconButton></div>
   </div>
   <div className="calendar-scroll" style={{'--calendar-hours':calendarHours}}>{period==='month'?<MonthCalendar month={month} items={visible} now={now} describe={describe} nameOf={nameOf} onLesson={view} onDay={date=>beginModal({type:'day',date})}/>:<section className="calendar" aria-label="Недельное расписание"><div className="calendar-head"><div className="time-title">Время</div>{dates.map((d,i)=><div className={iso(d)===iso(new Date())?'today':''} key={iso(d)}><span>{days[i]}</span><strong>{calendarDate(d)}</strong></div>)}</div><div className="calendar-body"><div className="time-axis">{Array.from({length:calendarHours+1},(_,i)=><span key={i} className={i%2?'hour-label odd':'hour-label'} style={{top:`${i*100/calendarHours}%`}}>{clock((startHour+i)*60)}</span>)}</div>{dates.map(d=><div className="day" key={iso(d)} style={{backgroundSize:`100% ${100/calendarHours}%`}}>{layoutLessons(visible.filter(l=>l.date===iso(d))).map(l=><ButtonBase key={l.id} className={`lesson ${lessonStatus(l,now)}${prepaid(l,now)?' has-prepayment':''}`} aria-haspopup="dialog" aria-expanded={modal?.id===l.id} aria-label={`${data.students.find(s=>s.id===l.studentId)?.name}, ${displayDate(l.date)}, ${l.time}–${clock(minutes(l.time)+l.duration)}, ${lessonLabel(l,now)}, ${money(l.price)}`} style={{top:`${(minutes(l.time)-startHour*60)*100/calendarMinutes}%`,height:`${l.duration*100/calendarMinutes}%`,width:`calc(${100/l.columns}% - 6px)`,left:`calc(${l.col*100/l.columns}% + 3px)`}} onClick={()=>view(l)} title={`${data.students.find(s=>s.id===l.studentId)?.name}, ${displayDate(l.date)}, ${l.time}–${clock(minutes(l.time)+l.duration)}, ${lessonLabel(l,now)}, ${money(l.price)}`}><span className="lesson-content"><strong className="lesson-name">{data.students.find(s=>s.id===l.studentId)?.name}</strong><span className="lesson-time">{l.time}<span className="lesson-time-end">–{clock(minutes(l.time)+l.duration)}</span></span></span>{prepaid(l,now)&&<PrepaidMark/>}</ButtonBase>)}</div>)}</div></section>}</div>
-  <footer>Данные хранятся только в этом браузере. Очистка данных браузера удалит записи.</footer>
+  <footer>{cloud?'Учебная версия: используйте вымышленные данные. Записи хранятся на сервере отдельно для каждого аккаунта.':'Данные хранятся только в этом браузере. Очистка данных браузера удалит записи.'}</footer>
   <Dialog open={Boolean(modal)} onClose={()=>{if(!confirmation)closeModal();}} fullWidth maxWidth={false} aria-labelledby="dialog-title" slotProps={{paper:{className:['preview','day'].includes(modal?.type)?'app-dialog compact':'app-dialog'}}}>
    {modal&&<>
     <DialogTitle component="div" id="dialog-title-container" className="modal-heading"><Typography component="h2" id="dialog-title">{modal.type==='day'?calendarDate(dateOf(modal.date),true):modal.type==='student'?(modal.id?'Редактирование ученика':'Новый ученик'):modal.id?'Занятие':'Новое занятие'}</Typography><IconButton aria-label="Закрыть" onClick={closeModal}>×</IconButton></DialogTitle>
@@ -189,7 +202,7 @@ function App({user,onLogout,authError}){
      <Typography component="strong" className="student-name">{data.students.find(s=>s.id===modal.studentId)?.name}</Typography>
      <Typography component="p">{displayDate(modal.date)} · {modal.time}–{clock(minutes(modal.time)+modal.duration)}</Typography>
      <Typography component="p">{money(modal.price)}</Typography>
-     <ToggleButtonGroup className="payment-toggle" exclusive fullWidth value={modal.paid} aria-label="Оплата урока" onChange={(_,paid)=>{if(paid!==null)togglePayment(paid);}}>
+     <ToggleButtonGroup className="payment-toggle" exclusive fullWidth disabled={saving} value={modal.paid} aria-label="Оплата урока" onChange={(_,paid)=>{if(paid!==null)togglePayment(paid);}}>
       <ToggleButton autoFocus value={false}>Не оплачено</ToggleButton><ToggleButton value={true}>Оплачено</ToggleButton>
      </ToggleButtonGroup>
      <Typography component="div" className="save-feedback" role="status">{savedAt&&now-savedAt<3500?'✓ Сохранено':''}</Typography>
@@ -200,7 +213,7 @@ function App({user,onLogout,authError}){
        <SvgIcon><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm4 2v7m4-7v7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></SvgIcon>
       </IconButton>
      </div>
-    </DialogContent>:<form onSubmit={submit} className="dialog-form">
+    </DialogContent>:<form onSubmit={submit} className="dialog-form"><fieldset disabled={saving} className="form-save-fieldset">
      <DialogContent className="form-content">
       {modal.type==='student'?<>
        {modal.id&&<p className="muted">Новые ставка и длительность применяются к новым занятиям. Уже созданные уроки сохранят свои значения.</p>}
@@ -222,7 +235,7 @@ function App({user,onLogout,authError}){
       </>}
       {error&&<Alert severity="error">{error}</Alert>}{saveError&&<Alert severity="error">{saveError}</Alert>}
      </DialogContent>
-     <DialogActions><Button onClick={closeModal}>Закрыть</Button><Button variant="contained" type="submit">Сохранить</Button></DialogActions>
+     <DialogActions><Button onClick={closeModal}>Закрыть</Button><Button variant="contained" type="submit" disabled={saving}>{saving?'Сохраняем…':'Сохранить'}</Button></DialogActions></fieldset>
     </form>}
    </>}
   </Dialog>
@@ -241,4 +254,4 @@ function App({user,onLogout,authError}){
   </Dialog>
  </main>;
 }
-createRoot(document.getElementById('root')).render(<ThemeProvider theme={theme}><GlobalStyles styles={{':root':designCssVariables}}/><AuthGate>{props=><App {...props}/>}</AuthGate></ThemeProvider>);
+createRoot(document.getElementById('root')).render(<ThemeProvider theme={theme}><GlobalStyles styles={{':root':designCssVariables}}/><AuthGate>{props=><TrackerGate {...props}>{tracker=><App key={tracker.user.id} {...tracker}/>}</TrackerGate>}</AuthGate></ThemeProvider>);
