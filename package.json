@@ -12,7 +12,8 @@
     "test:smoke": "node scripts/run-browser-tests.mjs --grep @smoke",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "test:security": "node --test tests/live-security.js",
-    "check:secrets": "node scripts/scan-secrets.mjs"
+    "check:secrets": "node scripts/scan-secrets.mjs",
+    "test:published": "playwright test tests/e2e/published.spec.js"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

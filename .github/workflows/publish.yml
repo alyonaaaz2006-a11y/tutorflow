@@ -96,3 +96,13 @@ jobs:
         env:
           DEPLOYED_URL: ${{ needs.deploy.outputs.url }}
         run: pnpm exec playwright test --grep @smoke
+      - name: Real published scenario without API mocks (isolated Chromium context)
+        env:
+          DEPLOYED_URL: ${{ needs.deploy.outputs.url }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          TEST_USER_A_EMAIL: ${{ secrets.TEST_USER_A_EMAIL }}
+          TEST_USER_A_PASSWORD: ${{ secrets.TEST_USER_A_PASSWORD }}
+          TEST_USER_B_EMAIL: ${{ secrets.TEST_USER_B_EMAIL }}
+          TEST_USER_B_PASSWORD: ${{ secrets.TEST_USER_B_PASSWORD }}
+        run: pnpm test:published

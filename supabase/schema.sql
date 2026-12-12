@@ -15,9 +15,13 @@ create table if not exists public.tracker_data (
 );
 alter table public.tracker_data enable row level security;
 alter table public.tracker_data force row level security;
-drop policy if exists "Users read only their own tracker" on public.tracker_data;
-create policy "Users read only their own tracker" on public.tracker_data
- for select to authenticated using ((select auth.uid()) = owner_id);
+do $policy$
+begin
+ create policy "Users read only their own tracker" on public.tracker_data
+  for select to authenticated using ((select auth.uid()) = owner_id);
+exception when duplicate_object then null;
+end;
+$policy$;
 revoke all on public.tracker_data from anon, authenticated;
 grant select on public.tracker_data to authenticated;
 -- Owner comes exclusively from the verified JWT, never a browser parameter.
